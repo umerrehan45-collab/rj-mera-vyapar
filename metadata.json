@@ -1,0 +1,6 @@
+{
+  "name": "RJ Mera Vyapar",
+  "description": "Complete small business billing, invoicing, inventory, parties, cashbook, and accounting app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

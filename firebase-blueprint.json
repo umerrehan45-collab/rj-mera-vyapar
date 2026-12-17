@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "VyaparCompany": {
+      "title": "VyaparCompany",
+      "description": "A business/firm managed inside RJ Mera Vyapar (e.g., My Company, ESTIMATED BILL).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "gstin": { "type": "string" },
+        "address": { "type": "string" },
+        "companyTag": { "type": "string", "enum": ["REGULAR", "ESTIMATED_BILL"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "email", "gstin", "address", "companyTag", "createdAt", "updatedAt"]
+    },
+    "VyaparParty": {
+      "title": "VyaparParty",
+      "description": "A customer or supplier party in RJ Mera Vyapar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "gstin": { "type": "string" },
+        "tinNumber": { "type": "string" },
+        "partyGroup": { "type": "string" },
+        "address": { "type": "string" },
+        "shippingAddress": { "type": "string" },
+        "customField": { "type": "string" },
+        "partyType": { "type": "string", "enum": ["CUSTOMER", "SUPPLIER", "BOTH"] },
+        "balance": { "type": "number" },
+        "loyaltyPoints": { "type": "number" },
+        "recordStatus": { "type": "string", "enum": ["ACTIVE", "TRASHED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "companyId", "name", "phone", "email", "gstin", "tinNumber", "partyGroup",
+        "address", "shippingAddress", "customField", "partyType", "balance", "loyaltyPoints",
+        "recordStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "VyaparItem": {
+      "title": "VyaparItem",
+      "description": "An inventory product or service item in RJ Mera Vyapar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "name": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["PRODUCT", "SERVICE"] },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "hsnCode": { "type": "string" },
+        "barcode": { "type": "string" },
+        "salePrice": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "purchasePrice": { "type": "number" },
+        "taxPercent": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "minStockAlert": { "type": "number" },
+        "partyRatesSummary": { "type": "string" },
+        "description": { "type": "string" },
+        "manufacturingNotes": { "type": "string" },
+        "customField": { "type": "string" },
+        "recordStatus": { "type": "string", "enum": ["ACTIVE", "TRASHED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "companyId", "name", "itemType", "category", "unit", "hsnCode", "barcode",
+        "salePrice", "wholesalePrice", "purchasePrice", "taxPercent", "stockQty", "minStockAlert",
+        "partyRatesSummary", "description", "manufacturingNotes", "customField", "recordStatus",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "VyaparTransaction": {
+      "title": "VyaparTransaction",
+      "description": "A sale, purchase, payment, order, estimate, challan, return, expense, income, cash/bank adjustment, or stock transfer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "txType": {
+          "type": "string",
+          "enum": [
+            "SALE", "PURCHASE", "PAYMENT_IN", "PAYMENT_OUT", "EXPENSE", "OTHER_INCOME",
+            "SALE_ORDER", "PURCHASE_ORDER", "ESTIMATE", "DELIVERY_CHALLAN",
+            "SALE_RETURN", "PURCHASE_RETURN", "CASH_ADJUST", "BANK_ADJUST", "STOCK_TRANSFER"
+          ]
+        },
+        "invoiceNumber": { "type": "string" },
+        "partyId": { "type": "string" },
+        "partyName": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "paymentTerms": { "type": "string" },
+        "txTime": { "type": "string" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "ONLINE", "CARD", "CHEQUE", "CREDIT"] },
+        "paymentAccount": { "type": "string", "enum": ["CASH", "BANK"] },
+        "poNumber": { "type": "string" },
+        "transportDetails": { "type": "string" },
+        "additionalField": { "type": "string" },
+        "linkedTxId": { "type": "string" },
+        "printAmountOnChallan": { "type": "boolean" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "additionalCharges": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "balanceAmount": { "type": "number" },
+        "notes": { "type": "string" },
+        "lineItems": { "type": "array" },
+        "recordStatus": { "type": "string", "enum": ["ACTIVE", "TRASHED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "companyId", "txType", "invoiceNumber", "partyId", "partyName", "dateKey",
+        "dueDate", "paymentTerms", "txTime", "paymentMode", "paymentAccount", "poNumber",
+        "transportDetails", "additionalField", "linkedTxId", "printAmountOnChallan",
+        "subtotal", "discountAmount", "taxAmount", "additionalCharges", "totalAmount",
+        "paidAmount", "balanceAmount", "notes", "lineItems", "recordStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "FixedAsset": {
+      "title": "FixedAsset",
+      "description": "Shop fixed assets such as furniture, machinery, computers, or vehicles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "purchaseValue": { "type": "number" },
+        "depreciationPercent": { "type": "number" },
+        "notes": { "type": "string" },
+        "recordStatus": { "type": "string", "enum": ["ACTIVE", "TRASHED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "companyId", "name", "category", "purchaseDate", "purchaseValue",
+        "depreciationPercent", "notes", "recordStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "UserRoleMember": {
+      "title": "UserRoleMember",
+      "description": "Staff/operator permissions under User Management.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "MANAGER", "BILLING_OPERATOR", "VIEWER"] },
+        "canViewReports": { "type": "boolean" },
+        "canEditTransactions": { "type": "boolean" },
+        "canDeleteTransactions": { "type": "boolean" },
+        "canManageSettings": { "type": "boolean" },
+        "activeStatus": { "type": "string", "enum": ["ACTIVE", "DISABLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "companyId", "memberName", "role", "canViewReports",
+        "canEditTransactions", "canDeleteTransactions", "canManageSettings",
+        "activeStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "ActivityLogEntry": {
+      "title": "ActivityLogEntry",
+      "description": "Audit trail of user actions for User Management / Old User Activity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actionTitle": { "type": "string" },
+        "details": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "timeText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "companyId", "actorName", "actionTitle", "details", "dateKey", "timeText", "createdAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Comprehensive Vyapar settings: General, Print, Transaction, Party, Item, Sync, and Security.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "activeCompanyId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "gstin": { "type": "string" },
+        "address": { "type": "string" },
+        "bankName": { "type": "string" },
+        "bankAccountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "upiId": { "type": "string" },
+        "appLanguage": { "type": "string", "enum": ["EN", "UR"] },
+        "currencySymbol": { "type": "string" },
+        "decimalPlaces": { "type": "integer" },
+        "dateFormat": { "type": "string" },
+        "unsavedWarning": { "type": "boolean" },
+        "themeColor": { "type": "string", "enum": ["VYAPAR_RED", "ROYAL_BLUE", "EMERALD_GREEN", "DEEP_INDIGO"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "passcodeEnabled": { "type": "boolean" },
+        "passcodePin": { "type": "string" },
+        "passcodeForEditDelete": { "type": "boolean" },
+        "taxEnabled": { "type": "boolean" },
+        "invoicePrefix": { "type": "string" },
+        "configJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "activeCompanyId", "businessName", "ownerName", "phone", "email",
+        "gstin", "address", "bankName", "bankAccountNumber", "ifscCode", "upiId",
+        "appLanguage", "currencySymbol", "decimalPlaces", "dateFormat", "unsavedWarning",
+        "themeColor", "themeMode", "passcodeEnabled", "passcodePin", "passcodeForEditDelete",
+        "taxEnabled", "invoicePrefix", "configJson", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/VyaparCompany" },
+      "description": "User-scoped companies/firms."
+    },
+    "/users/{userId}/parties/{partyId}": {
+      "schema": { "$ref": "#/entities/VyaparParty" },
+      "description": "User-scoped customers and suppliers."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/VyaparItem" },
+      "description": "User-scoped inventory items and services."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/VyaparTransaction" },
+      "description": "User-scoped business transactions."
+    },
+    "/users/{userId}/fixed_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/FixedAsset" },
+      "description": "User-scoped fixed assets."
+    },
+    "/users/{userId}/user_roles/{memberId}": {
+      "schema": { "$ref": "#/entities/UserRoleMember" },
+      "description": "User-scoped staff/role access permissions."
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "User-scoped audit activity logs."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "User-scoped business profile and all Vyapar preferences."
+    }
+  }
+}

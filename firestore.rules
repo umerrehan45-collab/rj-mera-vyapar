@@ -1,0 +1,407 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() > 0 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStrLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStatus(val) {
+      return val in ['ACTIVE', 'TRASHED'];
+    }
+
+    function isValidCompany(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             isStrLen(data.name, 1, 80) &&
+             isStrLen(data.phone, 0, 24) &&
+             isStrLen(data.email, 0, 80) &&
+             isStrLen(data.gstin, 0, 24) &&
+             isStrLen(data.address, 0, 200) &&
+             data.companyTag in ['REGULAR', 'ESTIMATED_BILL'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidParty(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             (!('companyId' in data) || isStrLen(data.companyId, 1, 128)) &&
+             isStrLen(data.name, 1, 80) &&
+             isStrLen(data.phone, 0, 24) &&
+             isStrLen(data.email, 0, 80) &&
+             isStrLen(data.gstin, 0, 24) &&
+             (!('tinNumber' in data) || isStrLen(data.tinNumber, 0, 24)) &&
+             (!('partyGroup' in data) || isStrLen(data.partyGroup, 0, 40)) &&
+             isStrLen(data.address, 0, 200) &&
+             (!('shippingAddress' in data) || isStrLen(data.shippingAddress, 0, 200)) &&
+             (!('customField' in data) || isStrLen(data.customField, 0, 120)) &&
+             data.partyType in ['CUSTOMER', 'SUPPLIER', 'BOTH'] &&
+             data.balance is number &&
+             data.balance >= -1000000000 &&
+             data.balance <= 1000000000 &&
+             (!('loyaltyPoints' in data) || (data.loyaltyPoints is number && data.loyaltyPoints >= 0 && data.loyaltyPoints <= 10000000)) &&
+             (!('recordStatus' in data) || isValidStatus(data.recordStatus)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidItem(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             (!('companyId' in data) || isStrLen(data.companyId, 1, 128)) &&
+             isStrLen(data.name, 1, 100) &&
+             (!('itemType' in data) || data.itemType in ['PRODUCT', 'SERVICE']) &&
+             (!('category' in data) || isStrLen(data.category, 0, 40)) &&
+             isStrLen(data.unit, 1, 20) &&
+             isStrLen(data.hsnCode, 0, 20) &&
+             (!('barcode' in data) || isStrLen(data.barcode, 0, 48)) &&
+             data.salePrice is number &&
+             data.salePrice >= 0 &&
+             data.salePrice <= 100000000 &&
+             (!('wholesalePrice' in data) || (data.wholesalePrice is number && data.wholesalePrice >= 0 && data.wholesalePrice <= 100000000)) &&
+             data.purchasePrice is number &&
+             data.purchasePrice >= 0 &&
+             data.purchasePrice <= 100000000 &&
+             data.taxPercent is number &&
+             data.taxPercent >= 0 &&
+             data.taxPercent <= 100 &&
+             data.stockQty is number &&
+             data.stockQty >= -10000000 &&
+             data.stockQty <= 100000000 &&
+             data.minStockAlert is number &&
+             data.minStockAlert >= 0 &&
+             data.minStockAlert <= 10000000 &&
+             (!('partyRatesSummary' in data) || isStrLen(data.partyRatesSummary, 0, 300)) &&
+             (!('description' in data) || isStrLen(data.description, 0, 250)) &&
+             (!('manufacturingNotes' in data) || isStrLen(data.manufacturingNotes, 0, 250)) &&
+             (!('customField' in data) || isStrLen(data.customField, 0, 120)) &&
+             (!('recordStatus' in data) || isValidStatus(data.recordStatus)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             (!('companyId' in data) || isStrLen(data.companyId, 1, 128)) &&
+             data.txType in [
+               'SALE', 'PURCHASE', 'PAYMENT_IN', 'PAYMENT_OUT', 'EXPENSE', 'OTHER_INCOME',
+               'SALE_ORDER', 'PURCHASE_ORDER', 'ESTIMATE', 'DELIVERY_CHALLAN',
+               'SALE_RETURN', 'PURCHASE_RETURN', 'CASH_ADJUST', 'BANK_ADJUST', 'STOCK_TRANSFER'
+             ] &&
+             isStrLen(data.invoiceNumber, 0, 32) &&
+             isStrLen(data.partyId, 0, 128) &&
+             isStrLen(data.partyName, 1, 80) &&
+             data.dateKey is string &&
+             data.dateKey.size() == 10 &&
+             data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             (!('dueDate' in data) || isStrLen(data.dueDate, 0, 16)) &&
+             (!('paymentTerms' in data) || isStrLen(data.paymentTerms, 0, 40)) &&
+             (!('txTime' in data) || isStrLen(data.txTime, 0, 16)) &&
+             data.paymentMode in ['CASH', 'ONLINE', 'CARD', 'CHEQUE', 'CREDIT'] &&
+             (!('paymentAccount' in data) || data.paymentAccount in ['CASH', 'BANK']) &&
+             (!('poNumber' in data) || isStrLen(data.poNumber, 0, 40)) &&
+             (!('transportDetails' in data) || isStrLen(data.transportDetails, 0, 160)) &&
+             (!('additionalField' in data) || isStrLen(data.additionalField, 0, 120)) &&
+             (!('linkedTxId' in data) || isStrLen(data.linkedTxId, 0, 128)) &&
+             (!('printAmountOnChallan' in data) || data.printAmountOnChallan is bool) &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000000 &&
+             data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 1000000000 &&
+             data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= 1000000000 &&
+             (!('additionalCharges' in data) || (data.additionalCharges is number && data.additionalCharges >= 0 && data.additionalCharges <= 1000000000)) &&
+             data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000 &&
+             data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 1000000000 &&
+             data.balanceAmount is number && data.balanceAmount >= 0 && data.balanceAmount <= 1000000000 &&
+             isStrLen(data.notes, 0, 250) &&
+             data.lineItems is list &&
+             data.lineItems.size() <= 50 &&
+             (data.lineItems.size() == 0 || data.lineItems[0] is map) &&
+             (!('recordStatus' in data) || isValidStatus(data.recordStatus)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidFixedAsset(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             isStrLen(data.companyId, 1, 128) &&
+             isStrLen(data.name, 1, 80) &&
+             isStrLen(data.category, 0, 40) &&
+             isStrLen(data.purchaseDate, 0, 16) &&
+             data.purchaseValue is number && data.purchaseValue >= 0 && data.purchaseValue <= 1000000000 &&
+             data.depreciationPercent is number && data.depreciationPercent >= 0 && data.depreciationPercent <= 100 &&
+             isStrLen(data.notes, 0, 200) &&
+             isValidStatus(data.recordStatus) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserRole(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             isStrLen(data.companyId, 1, 128) &&
+             isStrLen(data.memberName, 1, 80) &&
+             data.role in ['ADMIN', 'MANAGER', 'BILLING_OPERATOR', 'VIEWER'] &&
+             data.canViewReports is bool &&
+             data.canEditTransactions is bool &&
+             data.canDeleteTransactions is bool &&
+             data.canManageSettings is bool &&
+             data.activeStatus in ['ACTIVE', 'DISABLED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivityLog(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             isStrLen(data.companyId, 1, 128) &&
+             isStrLen(data.actorName, 1, 80) &&
+             isStrLen(data.actionTitle, 1, 100) &&
+             isStrLen(data.details, 0, 250) &&
+             isStrLen(data.dateKey, 1, 16) &&
+             isStrLen(data.timeText, 0, 16) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSettings(data) {
+      return isStrLen(data.userId, 1, 128) &&
+             data.userId == request.auth.uid &&
+             (!('activeCompanyId' in data) || isStrLen(data.activeCompanyId, 1, 128)) &&
+             isStrLen(data.businessName, 1, 80) &&
+             isStrLen(data.ownerName, 0, 80) &&
+             isStrLen(data.phone, 0, 24) &&
+             isStrLen(data.email, 0, 80) &&
+             isStrLen(data.gstin, 0, 24) &&
+             isStrLen(data.address, 0, 200) &&
+             (!('bankName' in data) || isStrLen(data.bankName, 0, 60)) &&
+             (!('bankAccountNumber' in data) || isStrLen(data.bankAccountNumber, 0, 40)) &&
+             (!('ifscCode' in data) || isStrLen(data.ifscCode, 0, 20)) &&
+             (!('upiId' in data) || isStrLen(data.upiId, 0, 80)) &&
+             (!('appLanguage' in data) || data.appLanguage in ['EN', 'UR']) &&
+             isStrLen(data.currencySymbol, 1, 8) &&
+             (!('decimalPlaces' in data) || (data.decimalPlaces is int && data.decimalPlaces >= 0 && data.decimalPlaces <= 4)) &&
+             (!('dateFormat' in data) || isStrLen(data.dateFormat, 4, 20)) &&
+             (!('unsavedWarning' in data) || data.unsavedWarning is bool) &&
+             data.themeColor in ['VYAPAR_RED', 'ROYAL_BLUE', 'EMERALD_GREEN', 'DEEP_INDIGO'] &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             (!('passcodeEnabled' in data) || data.passcodeEnabled is bool) &&
+             (!('passcodePin' in data) || isStrLen(data.passcodePin, 0, 8)) &&
+             (!('passcodeForEditDelete' in data) || data.passcodeForEditDelete is bool) &&
+             data.taxEnabled is bool &&
+             isStrLen(data.invoicePrefix, 1, 12) &&
+             (!('configJson' in data) || isStrLen(data.configJson, 0, 8000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/companies/{companyId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(companyId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(companyId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'phone', 'email', 'gstin', 'address', 'companyTag', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'phone', 'email', 'gstin', 'address', 'companyTag', 'createdAt', 'updatedAt']) &&
+                       isValidCompany(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(companyId) &&
+                       isValidCompany(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'gstin', 'address', 'companyTag', 'updatedAt']);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(companyId);
+    }
+
+    match /users/{userId}/parties/{partyId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(partyId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(partyId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'companyId', 'name', 'phone', 'email', 'gstin', 'tinNumber', 'partyGroup',
+                         'address', 'shippingAddress', 'customField', 'partyType', 'balance', 'loyaltyPoints',
+                         'recordStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'companyId', 'name', 'phone', 'email', 'gstin', 'tinNumber', 'partyGroup',
+                         'address', 'shippingAddress', 'customField', 'partyType', 'balance', 'loyaltyPoints',
+                         'recordStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidParty(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(partyId) &&
+                       isValidParty(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'companyId', 'name', 'phone', 'email', 'gstin', 'tinNumber', 'partyGroup',
+                         'address', 'shippingAddress', 'customField', 'partyType', 'balance', 'loyaltyPoints',
+                         'recordStatus', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(partyId);
+    }
+
+    match /users/{userId}/items/{itemId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(itemId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(itemId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'companyId', 'name', 'itemType', 'category', 'unit', 'hsnCode', 'barcode',
+                         'salePrice', 'wholesalePrice', 'purchasePrice', 'taxPercent', 'stockQty', 'minStockAlert',
+                         'partyRatesSummary', 'description', 'manufacturingNotes', 'customField', 'recordStatus',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'companyId', 'name', 'itemType', 'category', 'unit', 'hsnCode', 'barcode',
+                         'salePrice', 'wholesalePrice', 'purchasePrice', 'taxPercent', 'stockQty', 'minStockAlert',
+                         'partyRatesSummary', 'description', 'manufacturingNotes', 'customField', 'recordStatus',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidItem(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(itemId) &&
+                       isValidItem(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'companyId', 'name', 'itemType', 'category', 'unit', 'hsnCode', 'barcode',
+                         'salePrice', 'wholesalePrice', 'purchasePrice', 'taxPercent', 'stockQty', 'minStockAlert',
+                         'partyRatesSummary', 'description', 'manufacturingNotes', 'customField', 'recordStatus', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(itemId);
+    }
+
+    match /users/{userId}/transactions/{txId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(txId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(txId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'companyId', 'txType', 'invoiceNumber', 'partyId', 'partyName', 'dateKey',
+                         'dueDate', 'paymentTerms', 'txTime', 'paymentMode', 'paymentAccount', 'poNumber',
+                         'transportDetails', 'additionalField', 'linkedTxId', 'printAmountOnChallan',
+                         'subtotal', 'discountAmount', 'taxAmount', 'additionalCharges', 'totalAmount',
+                         'paidAmount', 'balanceAmount', 'notes', 'lineItems', 'recordStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'companyId', 'txType', 'invoiceNumber', 'partyId', 'partyName', 'dateKey',
+                         'dueDate', 'paymentTerms', 'txTime', 'paymentMode', 'paymentAccount', 'poNumber',
+                         'transportDetails', 'additionalField', 'linkedTxId', 'printAmountOnChallan',
+                         'subtotal', 'discountAmount', 'taxAmount', 'additionalCharges', 'totalAmount',
+                         'paidAmount', 'balanceAmount', 'notes', 'lineItems', 'recordStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTransaction(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(txId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'companyId', 'txType', 'invoiceNumber', 'partyId', 'partyName', 'dateKey',
+                         'dueDate', 'paymentTerms', 'txTime', 'paymentMode', 'paymentAccount', 'poNumber',
+                         'transportDetails', 'additionalField', 'linkedTxId', 'printAmountOnChallan',
+                         'subtotal', 'discountAmount', 'taxAmount', 'additionalCharges', 'totalAmount',
+                         'paidAmount', 'balanceAmount', 'notes', 'lineItems', 'recordStatus', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(txId);
+    }
+
+    match /users/{userId}/fixed_assets/{assetId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(assetId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(assetId) &&
+                       incoming().keys().hasAll(['userId', 'companyId', 'name', 'category', 'purchaseDate', 'purchaseValue', 'depreciationPercent', 'notes', 'recordStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'companyId', 'name', 'category', 'purchaseDate', 'purchaseValue', 'depreciationPercent', 'notes', 'recordStatus', 'createdAt', 'updatedAt']) &&
+                       isValidFixedAsset(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(assetId) &&
+                       isValidFixedAsset(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['companyId', 'name', 'category', 'purchaseDate', 'purchaseValue', 'depreciationPercent', 'notes', 'recordStatus', 'updatedAt']);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(assetId);
+    }
+
+    match /users/{userId}/user_roles/{memberId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(memberId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(memberId) &&
+                       incoming().keys().hasAll(['userId', 'companyId', 'memberName', 'role', 'canViewReports', 'canEditTransactions', 'canDeleteTransactions', 'canManageSettings', 'activeStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'companyId', 'memberName', 'role', 'canViewReports', 'canEditTransactions', 'canDeleteTransactions', 'canManageSettings', 'activeStatus', 'createdAt', 'updatedAt']) &&
+                       isValidUserRole(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(memberId) &&
+                       isValidUserRole(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['companyId', 'memberName', 'role', 'canViewReports', 'canEditTransactions', 'canDeleteTransactions', 'canManageSettings', 'activeStatus', 'updatedAt']);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(memberId);
+    }
+
+    match /users/{userId}/activity_logs/{logId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(logId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(logId) &&
+                       incoming().keys().hasAll(['userId', 'companyId', 'actorName', 'actionTitle', 'details', 'dateKey', 'timeText', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'companyId', 'actorName', 'actionTitle', 'details', 'dateKey', 'timeText', 'createdAt']) &&
+                       isValidActivityLog(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(logId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(settingId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'activeCompanyId', 'businessName', 'ownerName', 'phone', 'email',
+                         'gstin', 'address', 'bankName', 'bankAccountNumber', 'ifscCode', 'upiId',
+                         'appLanguage', 'currencySymbol', 'decimalPlaces', 'dateFormat', 'unsavedWarning',
+                         'themeColor', 'themeMode', 'passcodeEnabled', 'passcodePin', 'passcodeForEditDelete',
+                         'taxEnabled', 'invoicePrefix', 'configJson', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'activeCompanyId', 'businessName', 'ownerName', 'phone', 'email',
+                         'gstin', 'address', 'bankName', 'bankAccountNumber', 'ifscCode', 'upiId',
+                         'appLanguage', 'currencySymbol', 'decimalPlaces', 'dateFormat', 'unsavedWarning',
+                         'themeColor', 'themeMode', 'passcodeEnabled', 'passcodePin', 'passcodeForEditDelete',
+                         'taxEnabled', 'invoicePrefix', 'configJson', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSettings(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(settingId) &&
+                       isValidSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'activeCompanyId', 'businessName', 'ownerName', 'phone', 'email',
+                         'gstin', 'address', 'bankName', 'bankAccountNumber', 'ifscCode', 'upiId',
+                         'appLanguage', 'currencySymbol', 'decimalPlaces', 'dateFormat', 'unsavedWarning',
+                         'themeColor', 'themeMode', 'passcodeEnabled', 'passcodePin', 'passcodeForEditDelete',
+                         'taxEnabled', 'invoicePrefix', 'configJson', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(settingId);
+    }
+  }
+}
