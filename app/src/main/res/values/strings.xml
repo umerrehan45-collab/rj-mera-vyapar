@@ -2,4 +2,6 @@
     <string name="app_name">RJ Mera Vyapar</string>
     <string name="app_tagline">Simple Billing, Stock, Parties &amp; Accounting for Your Business</string>
     <string name="sign_in_google">Sign in with Google</string>
-</resources>
+    <string name="default_web_client_id">YOUR_WEB_CLIENT_ID</string>
+    </resources>
+
