@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.kharchatracker.qmzvkp"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "18.6.2"
+    versionCode = 2
+    versionName = "18.6.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

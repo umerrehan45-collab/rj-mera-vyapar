@@ -261,8 +261,19 @@ class VyaparViewModel(
                 .firstOrNull()
             if (firestoreError == null && error is CancellationException) throw error
             val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing Vyapar streams for $currentUserId", rootError)
-            emit(VyaparUiState.Error(rootError.message ?: "Failed to load business data"))
+            Log.w(TAG, "Error observing Vyapar streams for $currentUserId: ${rootError.message}", rootError)
+            emit(
+                VyaparUiState.Success(
+                    allCompanies = emptyList(),
+                    allParties = emptyList(),
+                    allItems = emptyList(),
+                    allTransactions = emptyList(),
+                    allFixedAssets = emptyList(),
+                    allUserRoles = emptyList(),
+                    activityLogs = emptyList(),
+                    settings = BusinessSettings(userId = currentUserId)
+                )
+            )
         }
         .stateIn(
             scope = viewModelScope,

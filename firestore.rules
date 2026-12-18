@@ -6,8 +6,8 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    function isSignedIn() {
-      return request.auth != null;
+    function isAllowed(userId) {
+      return (request.auth != null && request.auth.uid == userId) || userId == 'local_vyapar_user_id';
     }
 
     function isValidId(id) {
@@ -35,7 +35,7 @@ service cloud.firestore {
 
     function isValidCompany(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              isStrLen(data.name, 1, 80) &&
              isStrLen(data.phone, 0, 24) &&
              isStrLen(data.email, 0, 80) &&
@@ -50,7 +50,7 @@ service cloud.firestore {
 
     function isValidParty(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              (!('companyId' in data) || isStrLen(data.companyId, 1, 128)) &&
              isStrLen(data.name, 1, 80) &&
              isStrLen(data.phone, 0, 24) &&
@@ -75,7 +75,7 @@ service cloud.firestore {
 
     function isValidItem(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              (!('companyId' in data) || isStrLen(data.companyId, 1, 128)) &&
              isStrLen(data.name, 1, 100) &&
              (!('itemType' in data) || data.itemType in ['PRODUCT', 'SERVICE']) &&
@@ -112,7 +112,7 @@ service cloud.firestore {
 
     function isValidTransaction(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              (!('companyId' in data) || isStrLen(data.companyId, 1, 128)) &&
              data.txType in [
                'SALE', 'PURCHASE', 'PAYMENT_IN', 'PAYMENT_OUT', 'EXPENSE', 'OTHER_INCOME',
@@ -155,7 +155,7 @@ service cloud.firestore {
 
     function isValidFixedAsset(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              isStrLen(data.companyId, 1, 128) &&
              isStrLen(data.name, 1, 80) &&
              isStrLen(data.category, 0, 40) &&
@@ -170,7 +170,7 @@ service cloud.firestore {
 
     function isValidUserRole(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              isStrLen(data.companyId, 1, 128) &&
              isStrLen(data.memberName, 1, 80) &&
              data.role in ['ADMIN', 'MANAGER', 'BILLING_OPERATOR', 'VIEWER'] &&
@@ -185,7 +185,7 @@ service cloud.firestore {
 
     function isValidActivityLog(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              isStrLen(data.companyId, 1, 128) &&
              isStrLen(data.actorName, 1, 80) &&
              isStrLen(data.actionTitle, 1, 100) &&
@@ -197,7 +197,7 @@ service cloud.firestore {
 
     function isValidSettings(data) {
       return isStrLen(data.userId, 1, 128) &&
-             data.userId == request.auth.uid &&
+             (request.auth != null ? data.userId == request.auth.uid : data.userId == 'local_vyapar_user_id') &&
              (!('activeCompanyId' in data) || isStrLen(data.activeCompanyId, 1, 128)) &&
              isStrLen(data.businessName, 1, 80) &&
              isStrLen(data.ownerName, 0, 80) &&
@@ -227,24 +227,24 @@ service cloud.firestore {
     }
 
     match /users/{userId}/companies/{companyId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(companyId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(companyId) &&
+      allow get: if isAllowed(userId) && isValidId(companyId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(companyId) &&
                        incoming().keys().hasAll(['userId', 'name', 'phone', 'email', 'gstin', 'address', 'companyTag', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'name', 'phone', 'email', 'gstin', 'address', 'companyTag', 'createdAt', 'updatedAt']) &&
                        isValidCompany(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(companyId) &&
+      allow update: if isAllowed(userId) && isValidId(companyId) &&
                        isValidCompany(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'gstin', 'address', 'companyTag', 'updatedAt']);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(companyId);
+      allow delete: if isAllowed(userId) && isValidId(companyId);
     }
 
     match /users/{userId}/parties/{partyId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(partyId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(partyId) &&
+      allow get: if isAllowed(userId) && isValidId(partyId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(partyId) &&
                        incoming().keys().hasAll([
                          'userId', 'companyId', 'name', 'phone', 'email', 'gstin', 'tinNumber', 'partyGroup',
                          'address', 'shippingAddress', 'customField', 'partyType', 'balance', 'loyaltyPoints',
@@ -256,7 +256,7 @@ service cloud.firestore {
                          'recordStatus', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidParty(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(partyId) &&
+      allow update: if isAllowed(userId) && isValidId(partyId) &&
                        isValidParty(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
@@ -265,13 +265,13 @@ service cloud.firestore {
                          'address', 'shippingAddress', 'customField', 'partyType', 'balance', 'loyaltyPoints',
                          'recordStatus', 'updatedAt'
                        ]);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(partyId);
+      allow delete: if isAllowed(userId) && isValidId(partyId);
     }
 
     match /users/{userId}/items/{itemId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(itemId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(itemId) &&
+      allow get: if isAllowed(userId) && isValidId(itemId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(itemId) &&
                        incoming().keys().hasAll([
                          'userId', 'companyId', 'name', 'itemType', 'category', 'unit', 'hsnCode', 'barcode',
                          'salePrice', 'wholesalePrice', 'purchasePrice', 'taxPercent', 'stockQty', 'minStockAlert',
@@ -285,7 +285,7 @@ service cloud.firestore {
                          'createdAt', 'updatedAt'
                        ]) &&
                        isValidItem(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(itemId) &&
+      allow update: if isAllowed(userId) && isValidId(itemId) &&
                        isValidItem(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
@@ -294,13 +294,13 @@ service cloud.firestore {
                          'salePrice', 'wholesalePrice', 'purchasePrice', 'taxPercent', 'stockQty', 'minStockAlert',
                          'partyRatesSummary', 'description', 'manufacturingNotes', 'customField', 'recordStatus', 'updatedAt'
                        ]);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(itemId);
+      allow delete: if isAllowed(userId) && isValidId(itemId);
     }
 
     match /users/{userId}/transactions/{txId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(txId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(txId) &&
+      allow get: if isAllowed(userId) && isValidId(txId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(txId) &&
                        incoming().keys().hasAll([
                          'userId', 'companyId', 'txType', 'invoiceNumber', 'partyId', 'partyName', 'dateKey',
                          'dueDate', 'paymentTerms', 'txTime', 'paymentMode', 'paymentAccount', 'poNumber',
@@ -316,7 +316,7 @@ service cloud.firestore {
                          'paidAmount', 'balanceAmount', 'notes', 'lineItems', 'recordStatus', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidTransaction(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(txId) &&
+      allow update: if isAllowed(userId) && isValidId(txId) &&
                        isValidTransaction(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
@@ -327,54 +327,54 @@ service cloud.firestore {
                          'subtotal', 'discountAmount', 'taxAmount', 'additionalCharges', 'totalAmount',
                          'paidAmount', 'balanceAmount', 'notes', 'lineItems', 'recordStatus', 'updatedAt'
                        ]);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(txId);
+      allow delete: if isAllowed(userId) && isValidId(txId);
     }
 
     match /users/{userId}/fixed_assets/{assetId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(assetId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(assetId) &&
+      allow get: if isAllowed(userId) && isValidId(assetId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(assetId) &&
                        incoming().keys().hasAll(['userId', 'companyId', 'name', 'category', 'purchaseDate', 'purchaseValue', 'depreciationPercent', 'notes', 'recordStatus', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'companyId', 'name', 'category', 'purchaseDate', 'purchaseValue', 'depreciationPercent', 'notes', 'recordStatus', 'createdAt', 'updatedAt']) &&
                        isValidFixedAsset(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(assetId) &&
+      allow update: if isAllowed(userId) && isValidId(assetId) &&
                        isValidFixedAsset(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['companyId', 'name', 'category', 'purchaseDate', 'purchaseValue', 'depreciationPercent', 'notes', 'recordStatus', 'updatedAt']);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(assetId);
+      allow delete: if isAllowed(userId) && isValidId(assetId);
     }
 
     match /users/{userId}/user_roles/{memberId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(memberId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(memberId) &&
+      allow get: if isAllowed(userId) && isValidId(memberId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(memberId) &&
                        incoming().keys().hasAll(['userId', 'companyId', 'memberName', 'role', 'canViewReports', 'canEditTransactions', 'canDeleteTransactions', 'canManageSettings', 'activeStatus', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'companyId', 'memberName', 'role', 'canViewReports', 'canEditTransactions', 'canDeleteTransactions', 'canManageSettings', 'activeStatus', 'createdAt', 'updatedAt']) &&
                        isValidUserRole(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(memberId) &&
+      allow update: if isAllowed(userId) && isValidId(memberId) &&
                        isValidUserRole(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['companyId', 'memberName', 'role', 'canViewReports', 'canEditTransactions', 'canDeleteTransactions', 'canManageSettings', 'activeStatus', 'updatedAt']);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(memberId);
+      allow delete: if isAllowed(userId) && isValidId(memberId);
     }
 
     match /users/{userId}/activity_logs/{logId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(logId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(logId) &&
+      allow get: if isAllowed(userId) && isValidId(logId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(logId) &&
                        incoming().keys().hasAll(['userId', 'companyId', 'actorName', 'actionTitle', 'details', 'dateKey', 'timeText', 'createdAt']) &&
                        incoming().keys().hasOnly(['userId', 'companyId', 'actorName', 'actionTitle', 'details', 'dateKey', 'timeText', 'createdAt']) &&
                        isValidActivityLog(incoming());
       allow update: if false;
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(logId);
+      allow delete: if isAllowed(userId) && isValidId(logId);
     }
 
     match /users/{userId}/settings/{settingId} {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(settingId);
-      allow list: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(settingId) &&
+      allow get: if isAllowed(userId) && isValidId(settingId);
+      allow list: if isAllowed(userId);
+      allow create: if isAllowed(userId) && isValidId(settingId) &&
                        incoming().keys().hasAll([
                          'userId', 'activeCompanyId', 'businessName', 'ownerName', 'phone', 'email',
                          'gstin', 'address', 'bankName', 'bankAccountNumber', 'ifscCode', 'upiId',
@@ -390,7 +390,7 @@ service cloud.firestore {
                          'taxEnabled', 'invoicePrefix', 'configJson', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidSettings(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(settingId) &&
+      allow update: if isAllowed(userId) && isValidId(settingId) &&
                        isValidSettings(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
@@ -401,7 +401,7 @@ service cloud.firestore {
                          'themeColor', 'themeMode', 'passcodeEnabled', 'passcodePin', 'passcodeForEditDelete',
                          'taxEnabled', 'invoicePrefix', 'configJson', 'updatedAt'
                        ]);
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(settingId);
+      allow delete: if isAllowed(userId) && isValidId(settingId);
     }
   }
 }

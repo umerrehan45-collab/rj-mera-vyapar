@@ -1,0 +1,15 @@
+{
+  "name": "rj-mera-vyapar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RJ Mera Vyapar - Native Android Billing, Stock & Accounting",
+  "scripts": {
+    "build": "echo 'Web assets bundled in public directory'",
+    "build:apk": "./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

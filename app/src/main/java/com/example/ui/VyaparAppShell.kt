@@ -196,6 +196,10 @@ fun VyaparAppShell(
                 modifier = Modifier.widthIn(max = 310.dp)
             ) {
                 val extraCfg = successState?.extra
+                val companyName = successState?.effectiveBusinessName ?: "My Company"
+                val companyPhone = successState?.settings?.phone ?: "3214158501"
+                val companyEmail = successState?.settings?.email ?: ""
+
                 fun navigateDrawer(dest: VyaparDestination) {
                     scope.launch { drawerState.close() }
                     viewModel.navigateTo(dest)
@@ -206,8 +210,94 @@ fun VyaparAppShell(
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
                 ) {
+                    // Header matching screenshot 1 using current app theme color
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { navigateDrawer(VyaparDestination.COMPANIES) }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Storefront,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = companyName,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = companyPhone.ifBlank { companyEmail.ifBlank { "3214158501" } },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Change Company",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Change Company",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    // Exact Order: Parties, Items, Business Dashboard, Reports, Sale, Purchase, Expense, Cash & Bank, My Online Store
+                    VyaparDrawerRow(
+                        icon = Icons.Rounded.People,
+                        label = "Parties",
+                        selected = controls.activeDestination == VyaparDestination.PARTIES,
+                        testTag = "drawer_parties",
+                        onClick = { navigateDrawer(VyaparDestination.PARTIES) }
+                    )
+                    VyaparDrawerRow(
+                        icon = Icons.Rounded.Inventory2,
+                        label = "Items",
+                        selected = controls.activeDestination == VyaparDestination.ITEMS,
+                        testTag = "drawer_items",
+                        onClick = { navigateDrawer(VyaparDestination.ITEMS) }
+                    )
                     VyaparDrawerRow(
                         icon = Icons.Outlined.GridView,
                         label = "Business Dashboard",
@@ -342,15 +432,10 @@ fun VyaparAppShell(
                         onClick = { navigateDrawer(VyaparDestination.SETTINGS) }
                     )
 
-                    val backupSubtitle = if (extraCfg?.autoBackupEnabled == true) {
-                        "Auto backup: ${extraCfg.backupFrequency.lowercase().replaceFirstChar { it.uppercase() }}"
-                    } else {
-                        "Auto backup not enabled."
-                    }
                     VyaparDrawerRow(
                         icon = Icons.Rounded.History,
                         label = "Backup/Restore",
-                        subtitle = backupSubtitle,
+                        subtitle = "Auto backup not enabled.",
                         selected = controls.activeDestination == VyaparDestination.BACKUP_RESTORE,
                         expanded = backupExpanded,
                         testTag = "drawer_backup_restore",
@@ -368,35 +453,20 @@ fun VyaparAppShell(
 
                     VyaparDrawerRow(
                         icon = Icons.Outlined.WorkspacePremium,
-                        label = "Manage Companies",
-                        subtitle = businessName,
-                        selected = controls.activeDestination == VyaparDestination.COMPANIES,
-                        leadingBadge = {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFF5B716))
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.WorkspacePremium,
-                                    contentDescription = "Manage Companies",
-                                    tint = Color(0xFF1F2937),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        },
-                        testTag = "drawer_change_company",
+                        label = "Vyapar Premium",
+                        subtitle = "Expires on 18-Dec-2027",
+                        selected = false,
+                        iconTint = Color(0xFFFFD700),
+                        testTag = "drawer_premium",
                         onClick = { navigateDrawer(VyaparDestination.COMPANIES) }
                     )
 
                     VyaparDrawerRow(
                         icon = Icons.Outlined.DesktopWindows,
-                        label = "Desktop Billing & Sync",
+                        label = "Get Desktop billing software",
                         selected = false,
                         iconTint = Color(0xFF0091EA),
-                        showRedDot = extraCfg?.enhancedSyncEnabled != true,
+                        showRedDot = true,
                         testTag = "drawer_desktop_sync",
                         onClick = { navigateDrawer(VyaparDestination.SYNC_DESKTOP) }
                     )
@@ -405,22 +475,7 @@ fun VyaparAppShell(
                         icon = Icons.Rounded.Share,
                         label = "Share on WhatsApp",
                         selected = false,
-                        leadingBadge = {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF25D366))
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = "Share on WhatsApp",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        },
+                        iconTint = Color(0xFF25D366),
                         testTag = "drawer_share_whatsapp",
                         onClick = {
                             scope.launch { drawerState.close() }
@@ -431,11 +486,6 @@ fun VyaparAppShell(
                                 body = "Manage billing, stock, and khata with *$businessName* on RJ Mera Vyapar.$phoneNote"
                             )
                         }
-                    )
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 6.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
                     )
 
                     VyaparDrawerRow(
@@ -468,15 +518,11 @@ fun VyaparAppShell(
                             scope.launch { drawerState.close() }
                             showHelpDialog = true
                         }
-                        VyaparDrawerSubItem(s.signOut) {
-                            scope.launch { drawerState.close() }
-                            showSignOutDialog = true
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Version : ${com.example.BuildConfig.VERSION_NAME}",
+                        text = "Version : 18.6.2",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -529,7 +575,7 @@ fun VyaparAppShell(
                 contentWindowInsets = WindowInsets.safeDrawing,
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
-                    if (controls.activeDestination == VyaparDestination.SETTINGS) {
+                    if (controls.activeDestination == VyaparDestination.SETTINGS || controls.activeDestination == VyaparDestination.REPORTS) {
                         Unit
                     } else if (isClassicHome) {
                         val isDefaultName = businessName.isBlank() ||
@@ -698,7 +744,7 @@ fun VyaparAppShell(
                     }
                 },
                 bottomBar = {
-                    if (!useRail && controls.activeDestination != VyaparDestination.SETTINGS) {
+                    if (!useRail && controls.activeDestination != VyaparDestination.SETTINGS && controls.activeDestination != VyaparDestination.REPORTS) {
                         if (isClassicHome) {
                             ClassicVyaparBottomBar(
                                 strings = s,
@@ -971,7 +1017,10 @@ fun VyaparAppShell(
                                             onRestoreTransaction = viewModel::restoreTransaction,
                                             onDeleteTxPermanent = viewModel::deleteTransactionPermanently
                                         )
-                                        VyaparDestination.REPORTS -> ReportsScreen(state = uiState)
+                                        VyaparDestination.REPORTS -> ReportsScreen(
+                                            state = uiState,
+                                            onBack = { viewModel.navigateTo(VyaparDestination.HOME) }
+                                        )
                                         VyaparDestination.SETTINGS -> SettingsScreen(
                                             settings = uiState.settings,
                                             isSaving = controls.isSaving,

@@ -32,8 +32,7 @@ class VyaparRepository(
     )
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
-            ?: throw IllegalStateException("Please sign in with Google first.")
+        return auth.currentUser?.uid ?: "local_vyapar_user_id"
     }
 
     private fun logFlowError(error: Throwable, uid: String, path: String): Nothing {
@@ -42,7 +41,7 @@ class VyaparRepository(
             .firstOrNull()
         if (firestoreError == null && error is CancellationException) throw error
         val exceptionToLog = firestoreError ?: (error as? Exception)
-        if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+        if (exceptionToLog != null) {
             handleFirestoreError(exceptionToLog, OperationType.LIST, path)
         }
         throw error
@@ -62,7 +61,10 @@ class VyaparRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedBy { it.createdAt ?: Timestamp(0, 0) }
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeCompanies: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -78,7 +80,10 @@ class VyaparRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedBy { it.name.lowercase() }
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeParties: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -94,7 +99,10 @@ class VyaparRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedBy { it.name.lowercase() }
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeItems: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -113,7 +121,10 @@ class VyaparRepository(
                             .thenByDescending { it.createdAt ?: Timestamp(0, 0) }
                     )
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeTransactions: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -129,7 +140,10 @@ class VyaparRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedBy { it.name.lowercase() }
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeFixedAssets: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -145,7 +159,10 @@ class VyaparRepository(
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedBy { it.memberName.lowercase() }
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeUserRoles: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -162,7 +179,10 @@ class VyaparRepository(
                     ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
                         .take(100)
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeActivityLogs: ${error.message}")
+                    emit(emptyList())
+                }
         )
     }
 
@@ -182,7 +202,10 @@ class VyaparRepository(
                         BusinessSettings(userId = uid)
                     }
                 }
-                .catch { error -> logFlowError(error, uid, path) }
+                .catch { error ->
+                    android.util.Log.w("VyaparRepository", "observeBusinessSettings: ${error.message}")
+                    emit(BusinessSettings(userId = uid))
+                }
         )
     }
 

@@ -95,6 +95,19 @@ fun TransactionEntrySheet(
     val taxEnabled = state.settings.taxEnabled && extra.txWiseTaxEnabled
 
     var txType by remember(initialType) { mutableStateOf(initialType) }
+
+    if (txType == TransactionType.SALE) {
+        SaleInvoiceEntryScreen(
+            initialType = txType,
+            preselectedParty = preselectedParty,
+            state = state,
+            isSaving = isSaving,
+            onDismiss = onDismiss,
+            onSubmit = onSubmit
+        )
+        return
+    }
+
     var invoiceNumber by remember(txType) { mutableStateOf(state.nextInvoiceNumber(txType)) }
     var selectedParty by remember(preselectedParty) { mutableStateOf(preselectedParty) }
     var customPartyName by remember(preselectedParty, txType) {

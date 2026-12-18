@@ -26,6 +26,7 @@ import com.example.ui.VyaparUiState
 import com.example.ui.VyaparViewModel
 import com.example.ui.theme.VyaparTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -33,6 +34,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            FirebaseApp.initializeApp(this)
+        }
         enableEdgeToEdge()
         setContent {
             AppContent()
@@ -42,75 +46,49 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppContent() {
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose {
-            Firebase.auth.removeAuthStateListener(listener)
-        }
-    }
-
-    val user = currentUser
-    if (user == null) {
-        VyaparTheme(
-            themeColor = ThemeColorOption.VYAPAR_RED,
-            themeMode = ThemeModeOption.LIGHT
-        ) {
-            AuthScreen(
-                onAuthSuccess = {
-                    currentUser = Firebase.auth.currentUser
-                }
-            )
-        }
-    } else {
-        val uid = user.uid
-        key(uid) {
-            val viewModel: VyaparViewModel = viewModel(
-                key = uid,
-                factory = viewModelFactory {
-                    initializer {
-                        val app = checkNotNull(this[APPLICATION_KEY]) {
-                            "APPLICATION_KEY missing from CreationExtras"
-                        }
-                        val databaseId = app.getString(R.string.firestore_database_id)
-                        val db = FirebaseFirestore.getInstance(databaseId)
-                        VyaparViewModel(
-                            repository = VyaparRepository(db = db),
-                            currentUserId = uid
-                        )
+    val uid = "local_vyapar_user_id"
+    key(uid) {
+        val viewModel: VyaparViewModel = viewModel(
+            key = uid,
+            factory = viewModelFactory {
+                initializer {
+                    val app = checkNotNull(this[APPLICATION_KEY]) {
+                        "APPLICATION_KEY missing from CreationExtras"
                     }
-                }
-            )
-            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            val controls by viewModel.controls.collectAsStateWithLifecycle()
-            val settings = (uiState as? VyaparUiState.Success)?.settings
-
-            VyaparTheme(
-                themeColor = settings?.resolvedThemeColor() ?: ThemeColorOption.VYAPAR_RED,
-                themeMode = settings?.resolvedThemeMode() ?: ThemeModeOption.LIGHT
-            ) {
-                val requiresLock = settings != null &&
-                    settings.passcodeEnabled &&
-                    settings.passcodePin.isNotBlank() &&
-                    !controls.isAppUnlocked
-
-                if (requiresLock) {
-                    PasscodeLockScreen(
-                        businessName = settings.businessName,
-                        expectedPin = settings.passcodePin,
-                        onUnlocked = { viewModel.unlockApp() }
-                    )
-                } else {
-                    VyaparAppShell(
-                        viewModel = viewModel,
-                        uiState = uiState,
-                        controls = controls
+                    val databaseId = app.getString(R.string.firestore_database_id)
+                    val db = FirebaseFirestore.getInstance(databaseId)
+                    VyaparViewModel(
+                        repository = VyaparRepository(db = db),
+                        currentUserId = uid
                     )
                 }
+            }
+        )
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val controls by viewModel.controls.collectAsStateWithLifecycle()
+        val settings = (uiState as? VyaparUiState.Success)?.settings
+
+        VyaparTheme(
+            themeColor = settings?.resolvedThemeColor() ?: ThemeColorOption.VYAPAR_RED,
+            themeMode = settings?.resolvedThemeMode() ?: ThemeModeOption.LIGHT
+        ) {
+            val requiresLock = settings != null &&
+                settings.passcodeEnabled &&
+                settings.passcodePin.isNotBlank() &&
+                !controls.isAppUnlocked
+
+            if (requiresLock) {
+                PasscodeLockScreen(
+                    businessName = settings.businessName,
+                    expectedPin = settings.passcodePin,
+                    onUnlocked = { viewModel.unlockApp() }
+                )
+            } else {
+                VyaparAppShell(
+                    viewModel = viewModel,
+                    uiState = uiState,
+                    controls = controls
+                )
             }
         }
     }
